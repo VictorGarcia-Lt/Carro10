@@ -1,0 +1,496 @@
+import { useEffect, useRef, useState } from 'react';
+import { ArrowDown } from 'lucide-react';
+import { HERO_MEDIA } from '../data/menuData';
+
+const TOTAL_FRAMES = 120; // 10 fotogramas por segundo (12.0s)
+const LERP_FACTOR = 0.15;
+
+type FrameSource = ImageBitmap | HTMLCanvasElement;
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+/**
+ * Calcula la opacidad de cada etapa según el índice de frame actual (0 a 119).
+ */
+function getFrameStageOpacity(
+  frame: number,
+  startFrame: number,
+  endFrame: number,
+  options?: { isFirst?: boolean; isLast?: boolean }
+): number {
+  const fade = 4;
+
+  if (options?.isFirst) {
+    if (frame <= endFrame - fade) return 1;
+    if (frame >= endFrame) return 0;
+    return clamp((endFrame - frame) / fade, 0, 1);
+  }
+
+  if (options?.isLast) {
+    if (frame < startFrame) return 0;
+    if (frame >= startFrame + fade) return 1;
+    return clamp((frame - startFrame) / fade, 0, 1);
+  }
+
+  if (frame < startFrame || frame > endFrame) return 0;
+  if (frame < startFrame + fade) return clamp((frame - startFrame) / fade, 0, 1);
+  if (frame > endFrame - fade) return clamp((endFrame - frame) / fade, 0, 1);
+  return 1;
+}
+
+/**
+ * Espera de forma segura a que el video oculto alcance un timestamp específico.
+ */
+function seekVideoFrame(
+  video: HTMLVideoElement,
+  timeSec: number,
+  isCancelled: () => boolean
+): Promise<void> {
+  return new Promise((resolve) => {
+    if (isCancelled()) {
+      resolve();
+      return;
+    }
+
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      video.removeEventListener('seeked', onSeeked);
+      window.clearTimeout(timer);
+      resolve();
+    };
+
+    const onSeeked = () => finish();
+    const timer = window.setTimeout(finish, 450);
+
+    video.addEventListener('seeked', onSeeked, { once: true });
+    try {
+      video.currentTime = timeSec;
+    } catch {
+      finish();
+    }
+  });
+}
+
+export function HeroSection() {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const stickyRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const stage1Ref = useRef<HTMLDivElement | null>(null);
+  const stage2Ref = useRef<HTMLDivElement | null>(null);
+  const stage3Ref = useRef<HTMLDivElement | null>(null);
+
+  const [canvasReady, setCanvasReady] = useState(false);
+
+  const framesRef = useRef<(FrameSource | null)[]>(
+    new Array(TOTAL_FRAMES).fill(null)
+  );
+  const targetFrameRef = useRef(0);
+  const currentFrameRef = useRef(0);
+  const lastDrawnIndexRef = useRef(-1);
+  const rafIdRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    const sticky = stickyRef.current;
+    const canvas = canvasRef.current;
+    if (!section || !sticky || !canvas) return;
+
+    const ctx = canvas.getContext('2d', { alpha: false });
+    if (!ctx) return;
+
+    let cancelled = false;
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const getAvailableFrame = (targetIdx: number): FrameSource | null => {
+      const list = framesRef.current;
+      const exact = list[targetIdx];
+      if (exact) return exact;
+
+      for (let i = targetIdx - 1; i >= 0; i--) {
+        if (list[i]) return list[i];
+      }
+      for (let i = targetIdx + 1; i < TOTAL_FRAMES; i++) {
+        if (list[i]) return list[i];
+      }
+      return null;
+    };
+
+    const drawFrameOnCanvas = (frameFloat: number, force = false) => {
+      const frameIdx = clamp(Math.round(frameFloat), 0, TOTAL_FRAMES - 1);
+      if (!force && frameIdx === lastDrawnIndexRef.current) return;
+
+      const source = getAvailableFrame(frameIdx);
+      if (!source) return;
+
+      const cw = canvas.width;
+      const ch = canvas.height;
+      if (cw === 0 || ch === 0) return;
+
+      const fw = source.width;
+      const fh = source.height;
+      if (fw === 0 || fh === 0) return;
+
+      // Escalado proporcional tipo object-fit: cover
+      const scale = Math.max(cw / fw, ch / fh);
+      const drawW = fw * scale;
+      const drawH = fh * scale;
+      const offsetX = (cw - drawW) / 2;
+      const offsetY = (ch - drawH) / 2;
+
+      ctx.fillStyle = '#0D0D0D';
+      ctx.fillRect(0, 0, cw, ch);
+      ctx.drawImage(source, offsetX, offsetY, drawW, drawH);
+
+      lastDrawnIndexRef.current = frameIdx;
+    };
+
+    const updateStagesAndProgress = (frameFloat: number) => {
+      // Etapa 1 (0-38), Etapa 2 (42-78), Etapa 3 (82-119)
+      const op1 = getFrameStageOpacity(frameFloat, 0, 38, { isFirst: true });
+      const op2 = getFrameStageOpacity(frameFloat, 42, 78);
+      const op3 = getFrameStageOpacity(frameFloat, 82, 119, { isLast: true });
+
+      const syncStage = (
+        el: HTMLDivElement | null,
+        opacity: number,
+        allowPointerWhenVisible: boolean
+      ) => {
+        if (!el) return;
+        el.style.opacity = opacity.toFixed(3);
+        el.style.visibility = opacity <= 0.01 ? 'hidden' : 'visible';
+        const yOffset = prefersReducedMotion ? 0 : (1 - opacity) * 14;
+        el.style.transform = `translate3d(0, ${yOffset.toFixed(2)}px, 0)`;
+        el.style.pointerEvents =
+          allowPointerWhenVisible && opacity > 0.3 ? 'auto' : 'none';
+        el.setAttribute('aria-hidden', opacity <= 0.05 ? 'true' : 'false');
+      };
+
+      syncStage(stage1Ref.current, op1, false);
+      syncStage(stage2Ref.current, op2, false);
+      syncStage(stage3Ref.current, op3, true);
+    };
+
+    const resizeCanvas = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const displayW = sticky.clientWidth || window.innerWidth;
+      const displayH = sticky.clientHeight || window.innerHeight;
+      const nextW = Math.max(1, Math.round(displayW * dpr));
+      const nextH = Math.max(1, Math.round(displayH * dpr));
+
+      if (canvas.width !== nextW || canvas.height !== nextH) {
+        canvas.width = nextW;
+        canvas.height = nextH;
+      }
+      drawFrameOnCanvas(currentFrameRef.current, true);
+    };
+
+    const tick = () => {
+      const target = targetFrameRef.current;
+      const current = currentFrameRef.current;
+      const factor = prefersReducedMotion ? 1 : LERP_FACTOR;
+      const next = current + (target - current) * factor;
+
+      if (Math.abs(target - next) < 0.05) {
+        currentFrameRef.current = target;
+        drawFrameOnCanvas(target);
+        updateStagesAndProgress(target);
+        rafIdRef.current = null;
+        return;
+      }
+
+      currentFrameRef.current = next;
+      drawFrameOnCanvas(next);
+      updateStagesAndProgress(next);
+      rafIdRef.current = window.requestAnimationFrame(tick);
+    };
+
+    const handleScroll = () => {
+      const rect = section.getBoundingClientRect();
+      const stickyHeight = sticky.offsetHeight || window.innerHeight;
+      const maxScrollable = Math.max(1, section.offsetHeight - stickyHeight);
+      const progress = clamp(-rect.top / maxScrollable, 0, 1);
+
+      targetFrameRef.current = progress * (TOTAL_FRAMES - 1);
+
+      if (rafIdRef.current === null) {
+        rafIdRef.current = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const handleResize = () => {
+      resizeCanvas();
+      handleScroll();
+    };
+
+    resizeCanvas();
+    updateStagesAndProgress(0);
+    handleScroll();
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', handleResize, { passive: true });
+
+    // Extractor automático de 120 fotogramas en memoria desde burgervideo.mp4
+    const hiddenVideo = document.createElement('video');
+    hiddenVideo.src = HERO_MEDIA.videoSrc;
+    hiddenVideo.muted = true;
+    hiddenVideo.playsInline = true;
+    hiddenVideo.preload = 'auto';
+    hiddenVideo.crossOrigin = 'anonymous';
+
+    const extractAllFrames = async () => {
+      if (cancelled) return;
+
+      const rawDuration =
+        Number.isFinite(hiddenVideo.duration) && hiddenVideo.duration > 0
+          ? hiddenVideo.duration
+          : HERO_MEDIA.durationSeconds;
+
+      const vw = hiddenVideo.videoWidth || 1280;
+      const vh = hiddenVideo.videoHeight || 720;
+
+      // Escala óptima para memoria móvil (720px en móvil, 1080px en laptop/desktop)
+      const maxExtractW = window.innerWidth < 768 ? 720 : 1080;
+      const extractScale = Math.min(1, maxExtractW / vw);
+      const extractW = Math.max(1, Math.round(vw * extractScale));
+      const extractH = Math.max(1, Math.round(vh * extractScale));
+
+      const scratchCanvas = document.createElement('canvas');
+      scratchCanvas.width = extractW;
+      scratchCanvas.height = extractH;
+      const scratchCtx = scratchCanvas.getContext('2d', {
+        willReadFrequently: false,
+      });
+      if (!scratchCtx) return;
+
+      const captureCurrentFrame = async (index: number) => {
+        scratchCtx.drawImage(hiddenVideo, 0, 0, extractW, extractH);
+
+        let frameObj: FrameSource;
+        if (typeof window.createImageBitmap === 'function') {
+          frameObj = await window.createImageBitmap(scratchCanvas);
+        } else {
+          const fallbackCanvas = document.createElement('canvas');
+          fallbackCanvas.width = extractW;
+          fallbackCanvas.height = extractH;
+          const fbCtx = fallbackCanvas.getContext('2d');
+          fbCtx?.drawImage(scratchCanvas, 0, 0);
+          frameObj = fallbackCanvas;
+        }
+
+        if (cancelled) {
+          if ('close' in frameObj) frameObj.close();
+          return;
+        }
+
+        framesRef.current[index] = frameObj;
+
+        // Mostrar Frame 0 inmediatamente al estar listo
+        if (index === 0) {
+          setCanvasReady(true);
+          drawFrameOnCanvas(currentFrameRef.current, true);
+        } else if (Math.round(currentFrameRef.current) === index) {
+          drawFrameOnCanvas(currentFrameRef.current, true);
+        }
+      };
+
+      for (let i = 0; i < TOTAL_FRAMES; i++) {
+        if (cancelled) break;
+
+        const targetTime =
+          i === 0
+            ? 0.01
+            : clamp(
+                (i / (TOTAL_FRAMES - 1)) * (rawDuration - 0.04),
+                0.01,
+                rawDuration - 0.04
+              );
+
+        await seekVideoFrame(hiddenVideo, targetTime, () => cancelled);
+        if (cancelled) break;
+
+        await captureCurrentFrame(i);
+      }
+    };
+
+    let extractionStarted = false;
+    const startExtraction = () => {
+      if (extractionStarted) return;
+      if (hiddenVideo.readyState < 1) return;
+      extractionStarted = true;
+      void extractAllFrames();
+    };
+
+    hiddenVideo.addEventListener('loadeddata', startExtraction, { once: true });
+    hiddenVideo.addEventListener('loadedmetadata', startExtraction, {
+      once: true,
+    });
+    hiddenVideo.load();
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleResize);
+      if (rafIdRef.current !== null) {
+        window.cancelAnimationFrame(rafIdRef.current);
+      }
+
+      hiddenVideo.removeEventListener('loadeddata', startExtraction);
+      hiddenVideo.removeEventListener('loadedmetadata', startExtraction);
+      hiddenVideo.src = '';
+      hiddenVideo.load();
+
+      for (let i = 0; i < framesRef.current.length; i++) {
+        const frame = framesRef.current[i];
+        if (frame && 'close' in frame) {
+          frame.close();
+        }
+        framesRef.current[i] = null;
+      }
+    };
+  }, []);
+
+  return (
+    <section
+      id="hero-scrollytelling"
+      ref={sectionRef}
+      aria-label="Historia visual de EL CARRO 10"
+      className="relative h-[360vh] bg-[#0D0D0D]"
+    >
+      {/* Contenedor Sticky 100svh */}
+      <div
+        ref={stickyRef}
+        className="sticky top-0 h-[100svh] w-full overflow-hidden bg-[#0D0D0D]"
+      >
+        {/* Iluminación ambiental orgánica de respaldo */}
+        <div
+          aria-hidden="true"
+          className="ambient-glow-hero absolute inset-0 pointer-events-none"
+        />
+
+        {/* Canvas HTML5 a 60 FPS con object-fit: cover proporcional */}
+        <canvas
+          id="hero-canvas"
+          ref={canvasRef}
+          aria-hidden="true"
+          className={`absolute inset-0 w-full h-full object-cover lg:translate-x-[12%] mix-blend-lighten pointer-events-none transition-opacity duration-500 ease-out ${
+            canvasReady ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+
+        {/* Viñetas radiales oscuras y degradado inferior continuo hacia #0D0D0D */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              'radial-gradient(ellipse 82% 76% at 58% 48%, transparent 28%, rgba(13,13,13,0.68) 72%, #0D0D0D 100%)',
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-r from-[#0D0D0D]/95 via-[#0D0D0D]/55 to-transparent pointer-events-none"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#0D0D0D] via-[#0D0D0D]/80 to-transparent pointer-events-none"
+        />
+
+        {/* Los 3 mensajes flotantes sincronizados con el índice de frame (0-119) */}
+        <div className="relative z-10 h-full max-w-6xl mx-auto px-4 sm:px-6 flex items-end pb-14 pt-20 sm:items-center sm:pb-0">
+          <div className="relative w-full max-w-xl lg:max-w-2xl min-h-[260px] sm:min-h-[280px] flex items-center">
+            {/* ETAPA 1: Frames 0 al 38 */}
+            <div
+              ref={stage1Ref}
+              className="w-full will-change-[opacity,transform]"
+              style={{
+                opacity: 1,
+                visibility: 'visible',
+                transform: 'translate3d(0, 0, 0)',
+              }}
+            >
+              <span className="inline-block px-3 py-1 rounded-md bg-[#D92323]/20 border border-[#D92323]/55 text-[#ff6b6b] text-xs font-semibold tracking-[0.14em] uppercase mb-4">
+                EL CARRO 10 · SAN NICOLÁS
+              </span>
+
+              <h1 className="font-display text-[clamp(2.8rem,7vw,5.25rem)] leading-[0.95] tracking-wide text-white uppercase [text-wrap:balance] mb-4">
+                NO ES SOLO COMIDA AL PASO.
+              </h1>
+
+              <p className="text-base sm:text-lg text-neutral-200 leading-relaxed max-w-lg mb-6">
+                Desliza para descubrir cómo armamos el verdadero sabor de la
+                plaza.
+              </p>
+
+              <div
+                aria-hidden="true"
+                className="inline-flex items-center gap-2 text-xs font-semibold tracking-widest uppercase text-[#FBC02D]"
+              >
+                <span>Desliza</span>
+                <ArrowDown className="w-4 h-4 animate-gentle-float" />
+              </div>
+            </div>
+
+            {/* ETAPA 2: Frames 42 al 78 */}
+            <div
+              ref={stage2Ref}
+              aria-hidden="true"
+              className="absolute inset-x-0 w-full will-change-[opacity,transform] pointer-events-none"
+              style={{
+                opacity: 0,
+                visibility: 'hidden',
+                transform: 'translate3d(0, 14px, 0)',
+              }}
+            >
+              <span className="inline-block px-3 py-1 rounded-md bg-[#7CB342]/15 border border-[#7CB342]/45 text-[#9ccc65] text-xs font-semibold tracking-[0.14em] uppercase mb-4">
+                INGREDIENTES AL MOMENTO
+              </span>
+
+              <h2 className="font-display text-[clamp(2.5rem,6.5vw,4.75rem)] leading-[0.95] tracking-wide text-white uppercase [text-wrap:balance] mb-4">
+                MECHADA JUGOSA.{' '}
+                <span className="text-[#7CB342]">PALTA FRESCA.</span>{' '}
+                <span className="text-[#FBC02D]">MAYO CASERA.</span>
+              </h2>
+
+              <p className="text-base sm:text-lg text-neutral-200 leading-relaxed max-w-lg">
+                Pan frica dorado en plancha y porciones generosas sin atajos.
+              </p>
+            </div>
+
+            {/* ETAPA 3: Frames 82 al 119 */}
+            <div
+              ref={stage3Ref}
+              aria-hidden="true"
+              className="absolute inset-x-0 w-full will-change-[opacity,transform] pointer-events-none"
+              style={{
+                opacity: 0,
+                visibility: 'hidden',
+                transform: 'translate3d(0, 14px, 0)',
+              }}
+            >
+              <span className="inline-block px-3 py-1 rounded-md bg-[#D92323] text-white text-xs font-semibold tracking-[0.14em] uppercase mb-4">
+                ATENCIÓN EN PUNTO FIJO
+              </span>
+
+              <h2 className="font-display text-[clamp(2.7rem,6.8vw,5rem)] leading-[0.95] tracking-wide text-white uppercase [text-wrap:balance] mb-7">
+                CALIDAD, SABOR Y RAPIDEZ EN CADA BOCADO.
+              </h2>
+
+              <a
+                href="#carta"
+                className="inline-flex items-center justify-center gap-2 min-h-[48px] px-7 py-3.5 rounded-lg bg-[#D92323] hover:bg-[#b91c1c] active:scale-[0.99] text-white text-sm sm:text-base font-semibold transition-all whitespace-nowrap shrink-0 shadow-[0_12px_32px_-8px_rgba(217,35,35,0.6)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                <span>Explorar la Carta ↓</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

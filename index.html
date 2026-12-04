@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es-CL" class="dark scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+    <!-- Security Hardening: CSP básica & Referrer Policy -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'self'; form-action 'self';"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#0D0D0D" />
+
+    <title>EL CARRO 10 — Comida Rápida Gourmet · Plaza de San Nicolás, Ñuble</title>
+    <meta
+      name="description"
+      content="Carta digital oficial de EL CARRO 10 (@elcarro10_). Comida rápida gourmet al paso en la Plaza de San Nicolás, Región de Ñuble, Chile."
+    />
+    <meta property="og:title" content="EL CARRO 10 — Comida Rápida Gourmet · Plaza de San Nicolás" />
+    <meta
+      property="og:description"
+      content="Calidad, sabor y rapidez en cada bocado. Revisa nuestra carta digital de mechadas, churrascos, completos y papas fritas."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Google Fonts: Bebas Neue (Display) + Plus Jakarta Sans (Body) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-[#0D0D0D] text-neutral-100 antialiased selection:bg-[#D92323] selection:text-white">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

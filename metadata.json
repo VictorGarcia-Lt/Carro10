@@ -1,0 +1,6 @@
+{
+  "name": "EL CARRO 10",
+  "description": "Carta digital oficial de EL CARRO 10 (@elcarro10_) en la Plaza de San Nicolás, Región de Ñuble, Chile.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
