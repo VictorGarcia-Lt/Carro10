@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown, Search, X, Zap } from 'lucide-react';
 import {
-  CATEGORIES,
+  BAJON_FILTERS,
   EXTRAS_ITEMS,
   MENU_ITEMS,
-  type MenuCategoryId,
+  type BajonLevelId,
 } from '../data/menuData';
 import { formatCLP, sanitizeText } from '../utils/security';
 import { ReactiveMedia } from './ReactiveMedia';
@@ -17,8 +17,7 @@ function normalizeSearch(value: string): string {
 }
 
 export function MenuSection() {
-  const [selectedCategory, setSelectedCategory] =
-    useState<MenuCategoryId>('todos');
+  const [selectedLevel, setSelectedLevel] = useState<BajonLevelId>('todos');
   const [searchQuery, setSearchQuery] = useState('');
   const [extrasOpen, setExtrasOpen] = useState(false);
 
@@ -26,10 +25,10 @@ export function MenuSection() {
     const cleanQuery = normalizeSearch(sanitizeText(searchQuery, 60));
 
     return MENU_ITEMS.filter((item) => {
-      const matchesCategory =
-        selectedCategory === 'todos' || item.category === selectedCategory;
+      const matchesLevel =
+        selectedLevel === 'todos' || item.bajonLevel === selectedLevel;
 
-      if (!matchesCategory) return false;
+      if (!matchesLevel) return false;
       if (!cleanQuery) return true;
 
       const haystack = normalizeSearch(
@@ -37,10 +36,10 @@ export function MenuSection() {
       );
       return haystack.includes(cleanQuery);
     });
-  }, [selectedCategory, searchQuery]);
+  }, [selectedLevel, searchQuery]);
 
   const handleResetFilters = () => {
-    setSelectedCategory('todos');
+    setSelectedLevel('todos');
     setSearchQuery('');
   };
 
@@ -49,18 +48,17 @@ export function MenuSection() {
       id="carta"
       className="relative py-12 sm:py-16 px-4 sm:px-6 max-w-6xl mx-auto border-t border-[#262626]"
     >
-      {/* Cabecera + buscador ligero */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-6">
+      {/* Cabecera + buscador */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-6">
         <div className="max-w-xl">
-          <p className="text-xs sm:text-sm font-semibold text-[#FBC02D] mb-2">
+          <p className="text-xs sm:text-sm font-semibold text-[#FBC02D] mb-1.5">
             Carta Digital Oficial
           </p>
           <h2 className="font-display text-3xl sm:text-5xl font-bold text-white uppercase tracking-tight">
             Nuestra Carta
           </h2>
-          <p className="text-sm sm:text-base text-neutral-400 mt-2">
-            Explora nuestras preparaciones e ingredientes. Pide directamente en
-            ventanilla en la Plaza de San Nicolás.
+          <p className="text-sm sm:text-base text-neutral-400 mt-1.5">
+            Elige según tu nivel de bajón y pide directo en ventanilla.
           </p>
         </div>
 
@@ -95,36 +93,64 @@ export function MenuSection() {
         </div>
       </div>
 
-      {/* Barra sticky de filtros horizontales deslizables en móvil */}
-      <div className="sticky top-14 md:top-16 z-30 bg-[#0D0D0D]/95 backdrop-blur-md border-b border-[#262626] -mx-4 px-4 sm:mx-0 sm:px-0 py-3 mb-8">
+      {/* Filtro Rápido "Nivel de Bajón" optimizado para el pulgar */}
+      <div className="mb-7">
+        <div className="flex items-center justify-between gap-3 mb-2.5">
+          <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
+            Nivel de Bajón
+          </span>
+          <button
+            type="button"
+            onClick={() => setSelectedLevel('todos')}
+            aria-pressed={selectedLevel === 'todos'}
+            className={`min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer border ${
+              selectedLevel === 'todos'
+                ? 'bg-white text-[#0D0D0D] border-white'
+                : 'bg-[#161616] text-neutral-300 border-[#262626] hover:text-white hover:border-white/20'
+            }`}
+          >
+            Ver Todo
+          </button>
+        </div>
+
         <div
           role="tablist"
-          aria-label="Categorías de la carta"
-          className="flex items-center gap-2 overflow-x-auto no-scrollbar"
+          aria-label="Filtrar por nivel de bajón"
+          className="grid grid-cols-3 gap-2 sm:gap-3"
         >
-          {CATEGORIES.map((category) => {
-            const isActive = selectedCategory === category.id;
+          {BAJON_FILTERS.map((filter) => {
+            const isActive = selectedLevel === filter.id;
             return (
               <button
-                key={category.id}
+                key={filter.id}
                 type="button"
                 role="tab"
                 aria-selected={isActive}
-                onClick={() => setSelectedCategory(category.id)}
-                className={`min-h-[42px] px-4 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer border ${
+                onClick={() =>
+                  setSelectedLevel(isActive ? 'todos' : filter.id)
+                }
+                className={`min-h-[60px] sm:min-h-[68px] px-2.5 sm:px-4 py-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-center ${
                   isActive
-                    ? 'bg-[#D92323] border-[#D92323] text-white'
-                    : 'bg-[#161616] border-[#262626] text-neutral-300 hover:text-white hover:border-white/20'
+                    ? 'bg-[#D92323]/18 border-[#D92323] text-white shadow-[0_10px_24px_-10px_rgba(217,35,35,0.55)]'
+                    : 'bg-[#161616] border-[#262626] text-neutral-200 hover:border-amber-400/30 hover:text-white'
                 }`}
               >
-                {category.label}
+                <span className="font-display text-sm sm:text-lg tracking-wide leading-tight flex items-center gap-1 sm:gap-1.5">
+                  <span aria-hidden="true">{filter.emoji}</span>
+                  <span>{filter.title}</span>
+                </span>
+                <span className="hidden sm:block text-xs text-neutral-400 mt-0.5 truncate">
+                  {filter.subtitle}
+                </span>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Grilla de productos solo lectura */}
+      {/* Grilla de productos:
+          - Móvil (< sm): horizontal compacto (foto cuadrada izq + ingredientes 2 líneas + precio #FBC02D grande der)
+          - Tablet/Desktop (>= sm): tarjetas verticales 2-3 columnas */}
       {filteredItems.length === 0 ? (
         <div className="bg-[#161616] border border-[#262626] rounded-xl p-10 text-center">
           <p className="text-base font-medium text-neutral-200 mb-2">
@@ -142,66 +168,66 @@ export function MenuSection() {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-6">
           {filteredItems.map((item) => (
             <article
               key={item.id}
-              className={`bg-[#161616] border border-[#262626] hover:border-amber-400/30 active:border-amber-400/30 rounded-xl overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_42px_-16px_rgba(251,192,45,0.16)] ${
+              className={`bg-[#161616] border border-[#262626] hover:border-amber-400/30 active:border-amber-400/30 rounded-xl overflow-hidden flex flex-row sm:flex-col items-stretch gap-3.5 sm:gap-0 p-3 sm:p-0 transition-all duration-200 sm:hover:-translate-y-0.5 hover:shadow-[0_18px_42px_-16px_rgba(251,192,45,0.16)] ${
                 !item.available ? 'opacity-70' : ''
               }`}
             >
-              {/* Fotografía o video reactivo 4:3 */}
-              <div className="relative">
+              {/* Foto cuadrada en móvil / 4:3 en desktop */}
+              <div className="relative w-24 h-24 sm:w-full sm:h-auto shrink-0 rounded-lg sm:rounded-none overflow-hidden">
                 <ReactiveMedia
                   imageSrc={item.image}
                   videoSrc={item.videoSrc}
                   alt={item.name}
-                  className="aspect-[4/3] w-full"
+                  className="w-full h-full sm:aspect-[4/3]"
                   imgClassName={!item.available ? 'grayscale' : ''}
                 />
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#161616] to-transparent"
+                  className="hidden sm:block pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#161616] to-transparent"
                 />
               </div>
 
-              {/* Contenido limpio sin botones de compra */}
-              <div className="p-5 pt-3 flex-1 flex flex-col justify-between gap-4">
+              {/* Nombre, ingredientes en 2 líneas y precio grande en #FBC02D */}
+              <div className="flex-1 min-w-0 flex flex-col justify-between gap-2 sm:p-5 sm:pt-3 sm:gap-4">
                 <div>
-                  <div className="flex items-center gap-2 text-xs text-neutral-400 mb-1.5">
-                    <span>{item.categoryLabel}</span>
+                  <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-neutral-400 mb-0.5 sm:mb-1.5 truncate">
+                    <span className="truncate">{item.categoryLabel}</span>
                     {!item.available ? (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span className="font-semibold text-neutral-400">
+                        <span className="font-semibold text-neutral-400 shrink-0">
                           Agotado
                         </span>
                       </>
                     ) : item.star ? (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span className="font-semibold text-[#D92323]">
+                        <span className="font-semibold text-[#D92323] shrink-0">
                           Estrella
                         </span>
                       </>
                     ) : null}
                   </div>
 
-                  <h3 className="text-lg font-semibold text-white leading-snug mb-1.5">
+                  <h3 className="text-base sm:text-lg font-bold text-white leading-tight truncate sm:whitespace-normal">
                     {item.name}
                   </h3>
 
-                  <p className="text-sm text-neutral-400 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-neutral-400 leading-snug sm:leading-relaxed line-clamp-2 mt-1">
                     {item.description}
                   </p>
                 </div>
 
-                <div className="pt-4 border-t border-[#262626] flex items-baseline justify-between gap-3">
-                  <span className="font-display text-2xl sm:text-3xl font-bold text-[#FBC02D] tabular-nums">
-                    {formatCLP(item.price)}
+                <div className="pt-1.5 sm:pt-4 border-t border-[#262626]/80 flex items-baseline justify-between gap-2">
+                  <span className="text-[11px] sm:text-xs text-neutral-500 truncate">
+                    {item.available ? 'Disponible hoy' : 'Sin stock'}
                   </span>
-                  <span className="text-xs text-neutral-500">
-                    {item.available ? 'Disponible en local' : 'Sin stock hoy'}
+                  <span className="font-display text-2xl sm:text-3xl font-bold text-[#FBC02D] tabular-nums leading-none shrink-0">
+                    {formatCLP(item.price)}
                   </span>
                 </div>
               </div>
@@ -211,13 +237,13 @@ export function MenuSection() {
       )}
 
       {/* Acordeón CSS: Extras y Agregados para tu Pedido */}
-      <div className="mt-10 bg-[#161616] border border-[#262626] hover:border-amber-400/25 rounded-2xl overflow-hidden transition-colors">
+      <div className="mt-8 sm:mt-10 bg-[#161616] border border-[#262626] hover:border-amber-400/25 rounded-2xl overflow-hidden transition-colors">
         <button
           type="button"
           aria-expanded={extrasOpen}
           aria-controls="extras-panel"
           onClick={() => setExtrasOpen((prev) => !prev)}
-          className="w-full min-h-[56px] px-5 sm:px-6 py-4 flex items-center justify-between gap-4 text-left cursor-pointer"
+          className="w-full min-h-[56px] px-4 sm:px-6 py-4 flex items-center justify-between gap-4 text-left cursor-pointer"
         >
           <div className="flex items-center gap-3 min-w-0">
             <Zap
@@ -229,8 +255,7 @@ export function MenuSection() {
                 Extras y Agregados para tu Pedido
               </h3>
               <p className="text-xs text-neutral-400">
-                Personaliza tu mechada, churrasco o papas al momento de pedir en
-                ventanilla
+                Personaliza tu mechada, churrasco o papas directo en ventanilla
               </p>
             </div>
           </div>
@@ -250,7 +275,7 @@ export function MenuSection() {
           }`}
         >
           <div className="overflow-hidden">
-            <ul className="border-t border-[#262626] divide-y divide-[#262626] px-5 sm:px-6">
+            <ul className="border-t border-[#262626] divide-y divide-[#262626] px-4 sm:px-6">
               {EXTRAS_ITEMS.map((extra) => (
                 <li
                   key={extra.id}

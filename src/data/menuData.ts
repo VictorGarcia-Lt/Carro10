@@ -7,22 +7,23 @@
  * ============================================================================
  */
 
-export type MenuCategoryId =
+export type BajonLevelId =
   | 'todos'
-  | 'mechadas'
-  | 'completos'
-  | 'papas'
-  | 'bebestibles';
+  | 'al-paso'
+  | 'bajon-serio'
+  | 'para-compartir';
 
-export interface CategoryOption {
-  id: MenuCategoryId;
-  label: string;
+export interface BajonFilterOption {
+  id: Exclude<BajonLevelId, 'todos'>;
+  emoji: string;
+  title: string;
+  subtitle: string;
 }
 
 export interface MenuItem {
   id: string;
   name: string;
-  category: Exclude<MenuCategoryId, 'todos'>;
+  bajonLevel: Exclude<BajonLevelId, 'todos'>;
   categoryLabel: string;
   price: number;
   description: string;
@@ -52,6 +53,29 @@ export interface ClassicShowcaseItem {
   ingredientsBreakdown: ClassicIngredient[];
 }
 
+export interface ExtraItem {
+  id: string;
+  name: string;
+  detail: string;
+  price: number | null;
+}
+
+export type CravingBaseId = 'mechada' | 'churrasco' | 'vienesa' | 'papas';
+export type CravingStyleId = 'italiano' | 'barros-luco' | 'dinamico' | 'a-lo-pobre';
+
+export interface CravingOption<T extends string> {
+  id: T;
+  label: string;
+  hint: string;
+}
+
+export interface CravingResult {
+  officialName: string;
+  ingredients: string;
+  prepTime: string;
+  price: number;
+}
+
 export const BUSINESS_INFO = {
   brandName: 'EL CARRO 10',
   logoSrc: '/assets/logo-carro10.png',
@@ -71,12 +95,25 @@ export const BUSINESS_INFO = {
   ],
 } as const;
 
-export const CATEGORIES: CategoryOption[] = [
-  { id: 'todos', label: 'Todos' },
-  { id: 'mechadas', label: 'Mechadas & Churrascos' },
-  { id: 'completos', label: 'Completos & As' },
-  { id: 'papas', label: 'Papas Fritas' },
-  { id: 'bebestibles', label: 'Bebestibles' },
+export const BAJON_FILTERS: BajonFilterOption[] = [
+  {
+    id: 'al-paso',
+    emoji: '⚡',
+    title: 'AL PASO',
+    subtitle: 'Completos, As y bebestibles',
+  },
+  {
+    id: 'bajon-serio',
+    emoji: '🔥',
+    title: 'BAJÓN SERIO',
+    subtitle: 'Mechadas y Churrascos',
+  },
+  {
+    id: 'para-compartir',
+    emoji: '🍟',
+    title: 'PARA COMPARTIR',
+    subtitle: 'Papas fritas y porciones XL',
+  },
 ];
 
 export const HERO_MEDIA = {
@@ -85,12 +122,145 @@ export const HERO_MEDIA = {
   durationSeconds: 12.0,
 } as const;
 
-export interface ExtraItem {
-  id: string;
-  name: string;
-  detail: string;
-  price: number | null;
-}
+export const CRAVING_BASES: CravingOption<CravingBaseId>[] = [
+  { id: 'mechada', label: 'Mechada', hint: 'Cocción lenta 6h' },
+  { id: 'churrasco', label: 'Churrasco', hint: 'Posta a la plancha' },
+  { id: 'vienesa', label: 'Vienesa', hint: 'Pan copihue XL' },
+  { id: 'papas', label: 'Papas', hint: 'Doble fritura' },
+];
+
+export const CRAVING_STYLES: CravingOption<CravingStyleId>[] = [
+  { id: 'italiano', label: 'Italiano', hint: 'Palta · Tomate · Mayo' },
+  { id: 'barros-luco', label: 'Barros Luco', hint: 'Queso fundido' },
+  { id: 'dinamico', label: 'Dinámico', hint: 'Palta · Tomate · Americana · Salsa verde' },
+  { id: 'a-lo-pobre', label: 'A lo Pobre', hint: 'Cebolla caramelizada · Huevo' },
+];
+
+export const CRAVING_COMBINATIONS: Record<
+  CravingBaseId,
+  Record<CravingStyleId, CravingResult>
+> = {
+  mechada: {
+    italiano: {
+      officialName: 'Mechada Italiana de la Casa',
+      ingredients:
+        'Pan frica dorado en plancha, carne mechada jugosa, palta Hass molida al momento, tomate fresco y mayo casera.',
+      prepTime: '~8 min en plancha',
+      price: 6800,
+    },
+    'barros-luco': {
+      officialName: 'Mechada Barros Luco',
+      ingredients:
+        'Pan frica tostado, abundante carne mechada en su caldo y doble lámina de queso mantecoso fundido.',
+      prepTime: '~8 min en plancha',
+      price: 6800,
+    },
+    dinamico: {
+      officialName: 'Mechada Dinámica',
+      ingredients:
+        'Pan frica crujiente, carne mechada braseada, palta Hass molida, tomate en cubos, salsa americana, salsa verde y mayo casera.',
+      prepTime: '~8 min en plancha',
+      price: 7100,
+    },
+    'a-lo-pobre': {
+      officialName: 'Mechada a lo Pobre',
+      ingredients:
+        'Pan frica dorado, carne mechada jugosa, cebolla caramelizada a fuego lento, huevo a la plancha y papas hilo.',
+      prepTime: '~9 min en plancha',
+      price: 7500,
+    },
+  },
+  churrasco: {
+    italiano: {
+      officialName: 'Churrasco Italiano',
+      ingredients:
+        'Pan frica tostado, láminas de posta selladas al minuto, palta molida fresca, tomate picado y mayo casera.',
+      prepTime: '~7 min en plancha',
+      price: 6500,
+    },
+    'barros-luco': {
+      officialName: 'Churrasco Barros Luco',
+      ingredients:
+        'Pan frica tibio, posta de vacuno a la plancha y abundante queso mantecoso derretido al punto exacto.',
+      prepTime: '~7 min en plancha',
+      price: 6500,
+    },
+    dinamico: {
+      officialName: 'Churrasco Dinámico',
+      ingredients:
+        'Pan frica crujiente, churrasco a la plancha, palta Hass, tomate fresco, salsa americana, salsa verde y mayo de la casa.',
+      prepTime: '~8 min en plancha',
+      price: 6800,
+    },
+    'a-lo-pobre': {
+      officialName: 'Churrasco a lo Pobre',
+      ingredients:
+        'Pan frica dorado, láminas de posta jugosa, cebolla caramelizada dulce y huevo frito recién hecho.',
+      prepTime: '~9 min en plancha',
+      price: 7200,
+    },
+  },
+  vienesa: {
+    italiano: {
+      officialName: 'Completo Italiano XL',
+      ingredients:
+        'Pan copihue tibio, vienesa seleccionada a la plancha, tomate fresco picado, palta cremosa y mayo casera.',
+      prepTime: '~5 min en plancha',
+      price: 3800,
+    },
+    'barros-luco': {
+      officialName: 'Completo Barros Luco',
+      ingredients:
+        'Pan copihue dorado, vienesa a la plancha cubierta con queso mantecoso fundido y toque de mayo casera.',
+      prepTime: '~5 min en plancha',
+      price: 4000,
+    },
+    dinamico: {
+      officialName: 'Completo Dinámico XL',
+      ingredients:
+        'Pan copihue tibio, vienesa a la plancha, palta molida, tomate fresco, chucrut, salsa americana y mayo casera.',
+      prepTime: '~5 min en plancha',
+      price: 4200,
+    },
+    'a-lo-pobre': {
+      officialName: 'Completo a lo Pobre',
+      ingredients:
+        'Pan copihue XL, vienesa dorada, cebolla caramelizada, huevo revuelto a la plancha y toque de queso.',
+      prepTime: '~6 min en plancha',
+      price: 4500,
+    },
+  },
+  papas: {
+    italiano: {
+      officialName: 'Papas Bravas a la Italiana',
+      ingredients:
+        'Porción grande de papas fritas doble fritura coronadas con palta Hass molida, tomate fresco en cubos y mayo casera.',
+      prepTime: '~7 min en freidora',
+      price: 5200,
+    },
+    'barros-luco': {
+      officialName: 'Papas Cheddar & Queso Fundido',
+      ingredients:
+        'Papas crujientes de corte grueso bañadas en queso mantecoso derretido, salsa cheddar tibia y ciboulette.',
+      prepTime: '~7 min en freidora',
+      price: 5500,
+    },
+    dinamico: {
+      officialName: 'Papas Supremas Dinámicas',
+      ingredients:
+        'Papas doradas de la casa con palta molida, tomate, salsa ahumada, toque de ají verde y mayo casera.',
+      prepTime: '~7 min en freidora',
+      price: 5400,
+    },
+    'a-lo-pobre': {
+      officialName: 'Chorrillana Express del Carro',
+      ingredients:
+        'Papas fritas abundantes con trozos de churrasco a la plancha, cebolla caramelizada y huevo dorado.',
+      prepTime: '~9 min en plancha',
+      price: 6900,
+    },
+  },
+};
 
 export const EXTRAS_ITEMS: ExtraItem[] = [
   {
@@ -192,7 +362,7 @@ export const MENU_ITEMS: MenuItem[] = [
   {
     id: 'mechada-italiana',
     name: 'Mechada Italiana',
-    category: 'mechadas',
+    bajonLevel: 'bajon-serio',
     categoryLabel: 'Mechadas & Churrascos',
     price: 6800,
     description:
@@ -206,7 +376,7 @@ export const MENU_ITEMS: MenuItem[] = [
   {
     id: 'churrasco-luco',
     name: 'Churrasco Barros Luco',
-    category: 'mechadas',
+    bajonLevel: 'bajon-serio',
     categoryLabel: 'Mechadas & Churrascos',
     price: 6500,
     description:
@@ -219,7 +389,7 @@ export const MENU_ITEMS: MenuItem[] = [
   {
     id: 'completo-italiano',
     name: 'Completo Italiano XL',
-    category: 'completos',
+    bajonLevel: 'al-paso',
     categoryLabel: 'Completos & As',
     price: 3800,
     description:
@@ -233,7 +403,7 @@ export const MENU_ITEMS: MenuItem[] = [
   {
     id: 'as-italiano',
     name: 'As Italiano de Vacuno',
-    category: 'completos',
+    bajonLevel: 'al-paso',
     categoryLabel: 'Completos & As',
     price: 5200,
     description:
@@ -246,7 +416,7 @@ export const MENU_ITEMS: MenuItem[] = [
   {
     id: 'papas-cheddar-tocino',
     name: 'Papas Cheddar & Tocino',
-    category: 'papas',
+    bajonLevel: 'para-compartir',
     categoryLabel: 'Papas Fritas',
     price: 5500,
     description:
@@ -260,7 +430,7 @@ export const MENU_ITEMS: MenuItem[] = [
   {
     id: 'papas-clasicas',
     name: 'Papas Fritas Clásicas',
-    category: 'papas',
+    bajonLevel: 'para-compartir',
     categoryLabel: 'Papas Fritas',
     price: 3500,
     description:
@@ -273,7 +443,7 @@ export const MENU_ITEMS: MenuItem[] = [
   {
     id: 'bebida-lata',
     name: 'Bebida Lata 350cc',
-    category: 'bebestibles',
+    bajonLevel: 'al-paso',
     categoryLabel: 'Bebestibles',
     price: 1500,
     description:
@@ -285,7 +455,7 @@ export const MENU_ITEMS: MenuItem[] = [
   {
     id: 'limonada-menta',
     name: 'Limonada Menta Jengibre',
-    category: 'bebestibles',
+    bajonLevel: 'al-paso',
     categoryLabel: 'Bebestibles',
     price: 2200,
     description:

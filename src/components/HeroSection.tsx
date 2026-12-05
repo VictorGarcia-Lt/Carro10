@@ -11,9 +11,6 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-/**
- * Calcula la opacidad de cada etapa según el índice de frame actual (0 a 119).
- */
 function getFrameStageOpacity(
   frame: number,
   startFrame: number,
@@ -40,9 +37,6 @@ function getFrameStageOpacity(
   return 1;
 }
 
-/**
- * Espera de forma segura a que el video oculto alcance un timestamp específico.
- */
 function seekVideoFrame(
   video: HTMLVideoElement,
   timeSec: number,
@@ -136,8 +130,13 @@ export function HeroSection() {
       const fh = source.height;
       if (fw === 0 || fh === 0) return;
 
-      // Escalado proporcional tipo object-fit: cover
-      const scale = Math.max(cw / fw, ch / fh);
+      const cssWidth = sticky.clientWidth || window.innerWidth;
+      const isMobile = cssWidth < 768;
+
+      // Adaptativo según orientación:
+      // - Móvil (< 768px): ancho completo de la hamburguesa sin recortar bordes laterales
+      // - Desktop (>= 768px): escalado panorámico cover
+      const scale = isMobile ? cw / fw : Math.max(cw / fw, ch / fh);
       const drawW = fw * scale;
       const drawH = fh * scale;
       const offsetX = (cw - drawW) / 2;
@@ -150,8 +149,7 @@ export function HeroSection() {
       lastDrawnIndexRef.current = frameIdx;
     };
 
-    const updateStagesAndProgress = (frameFloat: number) => {
-      // Etapa 1 (0-38), Etapa 2 (42-78), Etapa 3 (82-119)
+    const updateStages = (frameFloat: number) => {
       const op1 = getFrameStageOpacity(frameFloat, 0, 38, { isFirst: true });
       const op2 = getFrameStageOpacity(frameFloat, 42, 78);
       const op3 = getFrameStageOpacity(frameFloat, 82, 119, { isLast: true });
@@ -164,7 +162,7 @@ export function HeroSection() {
         if (!el) return;
         el.style.opacity = opacity.toFixed(3);
         el.style.visibility = opacity <= 0.01 ? 'hidden' : 'visible';
-        const yOffset = prefersReducedMotion ? 0 : (1 - opacity) * 14;
+        const yOffset = prefersReducedMotion ? 0 : (1 - opacity) * 12;
         el.style.transform = `translate3d(0, ${yOffset.toFixed(2)}px, 0)`;
         el.style.pointerEvents =
           allowPointerWhenVisible && opacity > 0.3 ? 'auto' : 'none';
@@ -199,14 +197,14 @@ export function HeroSection() {
       if (Math.abs(target - next) < 0.05) {
         currentFrameRef.current = target;
         drawFrameOnCanvas(target);
-        updateStagesAndProgress(target);
+        updateStages(target);
         rafIdRef.current = null;
         return;
       }
 
       currentFrameRef.current = next;
       drawFrameOnCanvas(next);
-      updateStagesAndProgress(next);
+      updateStages(next);
       rafIdRef.current = window.requestAnimationFrame(tick);
     };
 
@@ -229,13 +227,12 @@ export function HeroSection() {
     };
 
     resizeCanvas();
-    updateStagesAndProgress(0);
+    updateStages(0);
     handleScroll();
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     window.addEventListener('resize', handleResize, { passive: true });
 
-    // Extractor automático de 120 fotogramas en memoria desde burgervideo.mp4
     const hiddenVideo = document.createElement('video');
     hiddenVideo.src = HERO_MEDIA.videoSrc;
     hiddenVideo.muted = true;
@@ -254,7 +251,6 @@ export function HeroSection() {
       const vw = hiddenVideo.videoWidth || 1280;
       const vh = hiddenVideo.videoHeight || 720;
 
-      // Escala óptima para memoria móvil (720px en móvil, 1080px en laptop/desktop)
       const maxExtractW = window.innerWidth < 768 ? 720 : 1080;
       const extractScale = Math.min(1, maxExtractW / vw);
       const extractW = Math.max(1, Math.round(vw * extractScale));
@@ -290,7 +286,6 @@ export function HeroSection() {
 
         framesRef.current[index] = frameObj;
 
-        // Mostrar Frame 0 inmediatamente al estar listo
         if (index === 0) {
           setCanvasReady(true);
           drawFrameOnCanvas(currentFrameRef.current, true);
@@ -367,26 +362,36 @@ export function HeroSection() {
         ref={stickyRef}
         className="sticky top-0 h-[100svh] w-full overflow-hidden bg-[#0D0D0D]"
       >
-        {/* Iluminación ambiental orgánica de respaldo */}
+        {/* Iluminación ambiental orgánica */}
         <div
           aria-hidden="true"
           className="ambient-glow-hero absolute inset-0 pointer-events-none"
         />
 
-        {/* Canvas HTML5 a 60 FPS con object-fit: cover proporcional */}
+        {/* Canvas HTML5 a 60 FPS: ancho completo en móvil, panorámico cover en desktop */}
         <canvas
           id="hero-canvas"
           ref={canvasRef}
           aria-hidden="true"
-          className={`absolute inset-0 w-full h-full object-cover lg:translate-x-[12%] mix-blend-lighten pointer-events-none transition-opacity duration-500 ease-out ${
+          className={`absolute inset-0 w-full h-full md:translate-x-[10%] lg:translate-x-[12%] mix-blend-lighten pointer-events-none transition-opacity duration-500 ease-out ${
             canvasReady ? 'opacity-100' : 'opacity-0'
           }`}
         />
 
-        {/* Viñetas radiales oscuras y degradado inferior continuo hacia #0D0D0D */}
+        {/* Máscaras verticales (linear-gradient) para fundir bordes superior e inferior del video móvil */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 pointer-events-none"
+          className="absolute inset-0 pointer-events-none md:hidden"
+          style={{
+            background:
+              'linear-gradient(to bottom, #0D0D0D 0%, rgba(13,13,13,0.8) 18%, transparent 32%, transparent 68%, rgba(13,13,13,0.85) 82%, #0D0D0D 100%)',
+          }}
+        />
+
+        {/* Viñetas radiales y laterales para desktop */}
+        <div
+          aria-hidden="true"
+          className="hidden md:block absolute inset-0 pointer-events-none"
           style={{
             background:
               'radial-gradient(ellipse 82% 76% at 58% 48%, transparent 28%, rgba(13,13,13,0.68) 72%, #0D0D0D 100%)',
@@ -394,35 +399,39 @@ export function HeroSection() {
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#0D0D0D]/95 via-[#0D0D0D]/55 to-transparent pointer-events-none"
+          className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#0D0D0D]/95 via-[#0D0D0D]/55 to-transparent pointer-events-none"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#0D0D0D] via-[#0D0D0D]/80 to-transparent pointer-events-none"
+          className="absolute inset-x-0 bottom-0 h-32 md:h-44 bg-gradient-to-t from-[#0D0D0D] via-[#0D0D0D]/80 to-transparent pointer-events-none"
         />
 
-        {/* Los 3 mensajes flotantes sincronizados con el índice de frame (0-119) */}
-        <div className="relative z-10 h-full max-w-6xl mx-auto px-4 sm:px-6 flex items-end pb-14 pt-20 sm:items-center sm:pb-0">
-          <div className="relative w-full max-w-xl lg:max-w-2xl min-h-[260px] sm:min-h-[280px] flex items-center">
-            {/* ETAPA 1: Frames 0 al 38 */}
-            <div
-              ref={stage1Ref}
-              className="w-full will-change-[opacity,transform]"
-              style={{
-                opacity: 1,
-                visibility: 'visible',
-                transform: 'translate3d(0, 0, 0)',
-              }}
-            >
-              <span className="inline-block px-3 py-1 rounded-md bg-[#D92323]/20 border border-[#D92323]/55 text-[#ff6b6b] text-xs font-semibold tracking-[0.14em] uppercase mb-4">
+        {/* Los 3 mensajes flotantes:
+            - Móvil (< md): Título arriba del sándwich, subtítulo/CTA abajo, centro 100% despejado
+            - Desktop (>= md): Bloque editorial alineado a la izquierda */}
+        <div className="relative z-10 h-full max-w-6xl mx-auto px-4 sm:px-6">
+          {/* ETAPA 1: Frames 0 al 38 */}
+          <div
+            ref={stage1Ref}
+            className="absolute inset-0 px-4 sm:px-6 pt-18 pb-8 md:pt-20 md:pb-0 flex flex-col justify-between md:justify-center will-change-[opacity,transform]"
+            style={{
+              opacity: 1,
+              visibility: 'visible',
+              transform: 'translate3d(0, 0, 0)',
+            }}
+          >
+            <div className="max-w-xl lg:max-w-2xl">
+              <span className="inline-block px-3 py-1 rounded-md bg-[#D92323]/20 border border-[#D92323]/55 text-[#ff6b6b] text-[11px] sm:text-xs font-semibold tracking-[0.14em] uppercase mb-2.5 sm:mb-4">
                 EL CARRO 10 · SAN NICOLÁS
               </span>
 
-              <h1 className="font-display text-[clamp(2.8rem,7vw,5.25rem)] leading-[0.95] tracking-wide text-white uppercase [text-wrap:balance] mb-4">
+              <h1 className="font-display text-[clamp(2.35rem,7.8vw,5.25rem)] leading-[0.94] tracking-wide text-white uppercase [text-wrap:balance]">
                 NO ES SOLO COMIDA AL PASO.
               </h1>
+            </div>
 
-              <p className="text-base sm:text-lg text-neutral-200 leading-relaxed max-w-lg mb-6">
+            <div className="max-w-lg md:mt-5">
+              <p className="text-sm sm:text-lg text-neutral-200 leading-relaxed mb-3 sm:mb-6">
                 Desliza para descubrir cómo armamos el verdadero sabor de la
                 plaza.
               </p>
@@ -435,55 +444,63 @@ export function HeroSection() {
                 <ArrowDown className="w-4 h-4 animate-gentle-float" />
               </div>
             </div>
+          </div>
 
-            {/* ETAPA 2: Frames 42 al 78 */}
-            <div
-              ref={stage2Ref}
-              aria-hidden="true"
-              className="absolute inset-x-0 w-full will-change-[opacity,transform] pointer-events-none"
-              style={{
-                opacity: 0,
-                visibility: 'hidden',
-                transform: 'translate3d(0, 14px, 0)',
-              }}
-            >
-              <span className="inline-block px-3 py-1 rounded-md bg-[#7CB342]/15 border border-[#7CB342]/45 text-[#9ccc65] text-xs font-semibold tracking-[0.14em] uppercase mb-4">
+          {/* ETAPA 2: Frames 42 al 78 */}
+          <div
+            ref={stage2Ref}
+            aria-hidden="true"
+            className="absolute inset-0 px-4 sm:px-6 pt-18 pb-8 md:pt-20 md:pb-0 flex flex-col justify-between md:justify-center will-change-[opacity,transform] pointer-events-none"
+            style={{
+              opacity: 0,
+              visibility: 'hidden',
+              transform: 'translate3d(0, 12px, 0)',
+            }}
+          >
+            <div className="max-w-xl lg:max-w-2xl">
+              <span className="inline-block px-3 py-1 rounded-md bg-[#7CB342]/15 border border-[#7CB342]/45 text-[#9ccc65] text-[11px] sm:text-xs font-semibold tracking-[0.14em] uppercase mb-2.5 sm:mb-4">
                 INGREDIENTES AL MOMENTO
               </span>
 
-              <h2 className="font-display text-[clamp(2.5rem,6.5vw,4.75rem)] leading-[0.95] tracking-wide text-white uppercase [text-wrap:balance] mb-4">
+              <h2 className="font-display text-[clamp(2.15rem,7.2vw,4.75rem)] leading-[0.94] tracking-wide text-white uppercase [text-wrap:balance]">
                 MECHADA JUGOSA.{' '}
                 <span className="text-[#7CB342]">PALTA FRESCA.</span>{' '}
                 <span className="text-[#FBC02D]">MAYO CASERA.</span>
               </h2>
+            </div>
 
-              <p className="text-base sm:text-lg text-neutral-200 leading-relaxed max-w-lg">
+            <div className="max-w-lg md:mt-5">
+              <p className="text-sm sm:text-lg text-neutral-200 leading-relaxed">
                 Pan frica dorado en plancha y porciones generosas sin atajos.
               </p>
             </div>
+          </div>
 
-            {/* ETAPA 3: Frames 82 al 119 */}
-            <div
-              ref={stage3Ref}
-              aria-hidden="true"
-              className="absolute inset-x-0 w-full will-change-[opacity,transform] pointer-events-none"
-              style={{
-                opacity: 0,
-                visibility: 'hidden',
-                transform: 'translate3d(0, 14px, 0)',
-              }}
-            >
-              <span className="inline-block px-3 py-1 rounded-md bg-[#D92323] text-white text-xs font-semibold tracking-[0.14em] uppercase mb-4">
+          {/* ETAPA 3: Frames 82 al 119 */}
+          <div
+            ref={stage3Ref}
+            aria-hidden="true"
+            className="absolute inset-0 px-4 sm:px-6 pt-18 pb-8 md:pt-20 md:pb-0 flex flex-col justify-between md:justify-center will-change-[opacity,transform] pointer-events-none"
+            style={{
+              opacity: 0,
+              visibility: 'hidden',
+              transform: 'translate3d(0, 12px, 0)',
+            }}
+          >
+            <div className="max-w-xl lg:max-w-2xl">
+              <span className="inline-block px-3 py-1 rounded-md bg-[#D92323] text-white text-[11px] sm:text-xs font-semibold tracking-[0.14em] uppercase mb-2.5 sm:mb-4">
                 ATENCIÓN EN PUNTO FIJO
               </span>
 
-              <h2 className="font-display text-[clamp(2.7rem,6.8vw,5rem)] leading-[0.95] tracking-wide text-white uppercase [text-wrap:balance] mb-7">
+              <h2 className="font-display text-[clamp(2.3rem,7.4vw,5rem)] leading-[0.94] tracking-wide text-white uppercase [text-wrap:balance]">
                 CALIDAD, SABOR Y RAPIDEZ EN CADA BOCADO.
               </h2>
+            </div>
 
+            <div className="max-w-lg md:mt-7">
               <a
                 href="#carta"
-                className="inline-flex items-center justify-center gap-2 min-h-[48px] px-7 py-3.5 rounded-lg bg-[#D92323] hover:bg-[#b91c1c] active:scale-[0.99] text-white text-sm sm:text-base font-semibold transition-all whitespace-nowrap shrink-0 shadow-[0_12px_32px_-8px_rgba(217,35,35,0.6)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[48px] px-7 py-3.5 rounded-lg bg-[#D92323] hover:bg-[#b91c1c] active:scale-[0.99] text-white text-sm sm:text-base font-semibold transition-all whitespace-nowrap shrink-0 shadow-[0_12px_32px_-8px_rgba(217,35,35,0.6)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 <span>Explorar la Carta ↓</span>
               </a>

@@ -1,4 +1,5 @@
 import { ClassicsSection } from './components/ClassicsSection';
+import { CravingBuilder } from './components/CravingBuilder';
 import { HeroSection } from './components/HeroSection';
 import { LocationFooter } from './components/LocationFooter';
 import { MarqueeRibbon } from './components/MarqueeRibbon';
@@ -22,6 +23,7 @@ export default function App() {
         <HeroSection />
         <MarqueeRibbon />
         <ClassicsSection />
+        <CravingBuilder />
         <MenuSection />
       </main>
 
