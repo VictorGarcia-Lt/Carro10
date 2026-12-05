@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Clock, RotateCcw } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import {
   CRAVING_BASES,
   CRAVING_COMBINATIONS,
@@ -8,6 +8,7 @@ import {
   type CravingStyleId,
 } from '../data/menuData';
 import { formatCLP } from '../utils/security';
+import { PlanchaPrepIcon } from './BrandIcons';
 
 export function CravingBuilder() {
   const [selectedBase, setSelectedBase] = useState<CravingBaseId | null>(
@@ -139,7 +140,7 @@ export function CravingBuilder() {
                     3. Listo para pedir en ventanilla
                   </span>
                   <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#7CB342] whitespace-nowrap">
-                    <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <PlanchaPrepIcon className="w-4 h-4 shrink-0" />
                     <span>{result.prepTime}</span>
                   </span>
                 </div>

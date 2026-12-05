@@ -134,9 +134,9 @@ export function HeroSection() {
       const isMobile = cssWidth < 768;
 
       // Adaptativo según orientación:
-      // - Móvil (< 768px): ancho completo de la hamburguesa sin recortar bordes laterales
+      // - Móvil (< 768px): ~1.35x del ancho para presencia imponente sin recortar el sándwich
       // - Desktop (>= 768px): escalado panorámico cover
-      const scale = isMobile ? cw / fw : Math.max(cw / fw, ch / fh);
+      const scale = isMobile ? (cw / fw) * 1.35 : Math.max(cw / fw, ch / fh);
       const drawW = fw * scale;
       const drawH = fh * scale;
       const offsetX = (cw - drawW) / 2;
@@ -362,29 +362,39 @@ export function HeroSection() {
         ref={stickyRef}
         className="sticky top-0 h-[100svh] w-full overflow-hidden bg-[#0D0D0D]"
       >
-        {/* Iluminación ambiental orgánica */}
+        {/* Brillo ambiental rojo muy tenue detrás del canvas */}
         <div
           aria-hidden="true"
-          className="ambient-glow-hero absolute inset-0 pointer-events-none"
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              'radial-gradient(ellipse 75% 60% at 50% 50%, rgba(217, 35, 35, 0.06) 0%, transparent 75%)',
+          }}
         />
 
-        {/* Canvas HTML5 a 60 FPS: ancho completo en móvil, panorámico cover en desktop */}
+        {/* Canvas HTML5 a 60 FPS con máscara radial real en CSS para fusión invisible */}
         <canvas
           id="hero-canvas"
           ref={canvasRef}
           aria-hidden="true"
+          style={{
+            maskImage:
+              'radial-gradient(ellipse 85% 70% at 50% 50%, black 45%, transparent 95%)',
+            WebkitMaskImage:
+              'radial-gradient(ellipse 85% 70% at 50% 50%, black 45%, transparent 95%)',
+          }}
           className={`absolute inset-0 w-full h-full md:translate-x-[10%] lg:translate-x-[12%] mix-blend-lighten pointer-events-none transition-opacity duration-500 ease-out ${
             canvasReady ? 'opacity-100' : 'opacity-0'
           }`}
         />
 
-        {/* Máscaras verticales (linear-gradient) para fundir bordes superior e inferior del video móvil */}
+        {/* Viñetas suaves superior/inferior sobre fondo #0D0D0D */}
         <div
           aria-hidden="true"
           className="absolute inset-0 pointer-events-none md:hidden"
           style={{
             background:
-              'linear-gradient(to bottom, #0D0D0D 0%, rgba(13,13,13,0.8) 18%, transparent 32%, transparent 68%, rgba(13,13,13,0.85) 82%, #0D0D0D 100%)',
+              'linear-gradient(to bottom, #0D0D0D 0%, transparent 28%, transparent 72%, #0D0D0D 100%)',
           }}
         />
 

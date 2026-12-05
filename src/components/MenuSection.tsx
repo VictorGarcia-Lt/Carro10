@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown, Search, X, Zap } from 'lucide-react';
+import { ChevronDown, Search, X } from 'lucide-react';
 import {
   BAJON_FILTERS,
   EXTRAS_ITEMS,
@@ -7,6 +7,12 @@ import {
   type BajonLevelId,
 } from '../data/menuData';
 import { formatCLP, sanitizeText } from '../utils/security';
+import {
+  AlPasoIcon,
+  BajonSerioIcon,
+  ParaCompartirIcon,
+  PlanchaPrepIcon,
+} from './BrandIcons';
 import { ReactiveMedia } from './ReactiveMedia';
 
 function normalizeSearch(value: string): string {
@@ -120,6 +126,20 @@ export function MenuSection() {
         >
           {BAJON_FILTERS.map((filter) => {
             const isActive = selectedLevel === filter.id;
+
+            const iconColorClass =
+              filter.id === 'al-paso'
+                ? isActive
+                  ? 'text-[#FBC02D]'
+                  : 'text-[#FBC02D]/80 group-hover:text-[#FBC02D]'
+                : filter.id === 'bajon-serio'
+                  ? isActive
+                    ? 'text-[#ff5252]'
+                    : 'text-[#D92323] group-hover:text-[#ff5252]'
+                  : isActive
+                    ? 'text-[#9ccc65]'
+                    : 'text-[#7CB342] group-hover:text-[#9ccc65]';
+
             return (
               <button
                 key={filter.id}
@@ -129,17 +149,31 @@ export function MenuSection() {
                 onClick={() =>
                   setSelectedLevel(isActive ? 'todos' : filter.id)
                 }
-                className={`min-h-[60px] sm:min-h-[68px] px-2.5 sm:px-4 py-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-center ${
+                className={`group min-h-[64px] sm:min-h-[72px] px-2.5 sm:px-4 py-2.5 rounded-xl border text-left transition-all duration-200 cursor-pointer flex flex-col justify-center ${
                   isActive
                     ? 'bg-[#D92323]/18 border-[#D92323] text-white shadow-[0_10px_24px_-10px_rgba(217,35,35,0.55)]'
                     : 'bg-[#161616] border-[#262626] text-neutral-200 hover:border-amber-400/30 hover:text-white'
                 }`}
               >
-                <span className="font-display text-sm sm:text-lg tracking-wide leading-tight flex items-center gap-1 sm:gap-1.5">
-                  <span aria-hidden="true">{filter.emoji}</span>
+                <span className="font-display text-xs sm:text-lg tracking-wide leading-tight flex items-center gap-1.5 sm:gap-2">
+                  {filter.id === 'al-paso' && (
+                    <AlPasoIcon
+                      className={`w-4 h-4 sm:w-5 sm:h-5 shrink-0 ${iconColorClass}`}
+                    />
+                  )}
+                  {filter.id === 'bajon-serio' && (
+                    <BajonSerioIcon
+                      className={`w-4 h-4 sm:w-5 sm:h-5 shrink-0 ${iconColorClass}`}
+                    />
+                  )}
+                  {filter.id === 'para-compartir' && (
+                    <ParaCompartirIcon
+                      className={`w-4 h-4 sm:w-5 sm:h-5 shrink-0 ${iconColorClass}`}
+                    />
+                  )}
                   <span>{filter.title}</span>
                 </span>
-                <span className="hidden sm:block text-xs text-neutral-400 mt-0.5 truncate">
+                <span className="hidden sm:block text-xs text-neutral-400 mt-1 truncate">
                   {filter.subtitle}
                 </span>
               </button>
@@ -246,10 +280,7 @@ export function MenuSection() {
           className="w-full min-h-[56px] px-4 sm:px-6 py-4 flex items-center justify-between gap-4 text-left cursor-pointer"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <Zap
-              className="w-5 h-5 text-[#FBC02D] shrink-0"
-              aria-hidden="true"
-            />
+            <PlanchaPrepIcon className="w-5 h-5 text-[#FBC02D] shrink-0" />
             <div>
               <h3 className="font-display text-xl sm:text-2xl tracking-wide text-white uppercase">
                 Extras y Agregados para tu Pedido

@@ -1,7 +1,8 @@
-import { Clock, ExternalLink, Instagram, MapPin } from 'lucide-react';
+import { Clock, ExternalLink, Instagram } from 'lucide-react';
 import { BUSINESS_INFO } from '../data/menuData';
 import { useStoreStatus } from '../hooks/useStoreStatus';
 import { getSafeExternalUrl } from '../utils/security';
+import { PlazaPinIcon } from './BrandIcons';
 
 export function LocationFooter() {
   const safeMapsUrl = getSafeExternalUrl(BUSINESS_INFO.mapsUrl);
@@ -25,10 +26,7 @@ export function LocationFooter() {
                 {BUSINESS_INFO.locationTitle}
               </h2>
               <p className="text-sm sm:text-base text-neutral-300 flex items-start gap-2.5">
-                <MapPin
-                  className="w-4 h-4 text-[#D92323] shrink-0 mt-1"
-                  aria-hidden="true"
-                />
+                <PlazaPinIcon className="w-4 h-4 text-[#D92323] shrink-0 mt-1" />
                 <span>
                   {BUSINESS_INFO.locationRegion} —{' '}
                   {BUSINESS_INFO.locationReference}
@@ -41,9 +39,9 @@ export function LocationFooter() {
                 href={safeMapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-lg bg-[#D92323] hover:bg-[#b91c1c] text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
+                className="group inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-lg bg-[#D92323] hover:bg-[#b91c1c] text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
               >
-                <MapPin className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <PlazaPinIcon className="w-4 h-4 text-white shrink-0" />
                 <span>Cómo llegar</span>
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               </a>

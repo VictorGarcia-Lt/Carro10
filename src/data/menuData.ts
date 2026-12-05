@@ -15,7 +15,6 @@ export type BajonLevelId =
 
 export interface BajonFilterOption {
   id: Exclude<BajonLevelId, 'todos'>;
-  emoji: string;
   title: string;
   subtitle: string;
 }
@@ -98,19 +97,16 @@ export const BUSINESS_INFO = {
 export const BAJON_FILTERS: BajonFilterOption[] = [
   {
     id: 'al-paso',
-    emoji: '⚡',
     title: 'AL PASO',
     subtitle: 'Completos, As y bebestibles',
   },
   {
     id: 'bajon-serio',
-    emoji: '🔥',
     title: 'BAJÓN SERIO',
     subtitle: 'Mechadas y Churrascos',
   },
   {
     id: 'para-compartir',
-    emoji: '🍟',
     title: 'PARA COMPARTIR',
     subtitle: 'Papas fritas y porciones XL',
   },
