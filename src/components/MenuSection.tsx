@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown, Search, X } from 'lucide-react';
+import { ChevronDown, Receipt, Search, X } from 'lucide-react';
 import {
   BAJON_FILTERS,
   EXTRAS_ITEMS,
   MENU_ITEMS,
   type BajonLevelId,
+  type MenuItem,
 } from '../data/menuData';
 import { formatCLP, sanitizeText } from '../utils/security';
 import {
@@ -13,6 +14,10 @@ import {
   ParaCompartirIcon,
   PlanchaPrepIcon,
 } from './BrandIcons';
+import {
+  mapIngredientsToTicket,
+  type OrderTicketData,
+} from './OrderTicketModal';
 import { ReactiveMedia } from './ReactiveMedia';
 
 function normalizeSearch(value: string): string {
@@ -22,7 +27,11 @@ function normalizeSearch(value: string): string {
     .replace(/[\u0300-\u036f]/g, '');
 }
 
-export function MenuSection() {
+interface MenuSectionProps {
+  onOpenTicket: (ticket: OrderTicketData) => void;
+}
+
+export function MenuSection({ onOpenTicket }: MenuSectionProps) {
   const [selectedLevel, setSelectedLevel] = useState<BajonLevelId>('todos');
   const [searchQuery, setSearchQuery] = useState('');
   const [extrasOpen, setExtrasOpen] = useState(false);
@@ -49,6 +58,28 @@ export function MenuSection() {
     setSearchQuery('');
   };
 
+  const handleSelectDish = (item: MenuItem) => {
+    if (!item.available) return;
+
+    const prepTime =
+      item.bajonLevel === 'bajon-serio'
+        ? '~8 min en plancha'
+        : item.bajonLevel === 'para-compartir'
+          ? '~7 min en freidora'
+          : item.categoryLabel === 'Bebestibles'
+            ? 'Entrega inmediata'
+            : '~5 min en plancha';
+
+    onOpenTicket({
+      code: item.id.slice(0, 6).toUpperCase(),
+      title: item.name,
+      categoryLabel: item.categoryLabel.toUpperCase(),
+      prepTime,
+      price: item.price,
+      ingredients: mapIngredientsToTicket(item.ingredients),
+    });
+  };
+
   return (
     <section
       id="carta"
@@ -64,7 +95,8 @@ export function MenuSection() {
             Nuestra Carta
           </h2>
           <p className="text-sm sm:text-base text-neutral-400 mt-1.5">
-            Elige según tu nivel de bajón y pide directo en ventanilla.
+            Toca cualquier plato disponible para abrir su Ticket de Comanda y
+            mostrarlo en ventanilla.
           </p>
         </div>
 
@@ -99,7 +131,7 @@ export function MenuSection() {
         </div>
       </div>
 
-      {/* Filtro Rápido "Nivel de Bajón" optimizado para el pulgar */}
+      {/* Filtro Rápido "Nivel de Bajón" con SVG minimalistas */}
       <div className="mb-7">
         <div className="flex items-center justify-between gap-3 mb-2.5">
           <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
@@ -182,9 +214,7 @@ export function MenuSection() {
         </div>
       </div>
 
-      {/* Grilla de productos:
-          - Móvil (< sm): horizontal compacto (foto cuadrada izq + ingredientes 2 líneas + precio #FBC02D grande der)
-          - Tablet/Desktop (>= sm): tarjetas verticales 2-3 columnas */}
+      {/* Grilla de productos interactivos (tocar para abrir Ticket de Comanda Visual) */}
       {filteredItems.length === 0 ? (
         <div className="bg-[#161616] border border-[#262626] rounded-xl p-10 text-center">
           <p className="text-base font-medium text-neutral-200 mb-2">
@@ -206,8 +236,24 @@ export function MenuSection() {
           {filteredItems.map((item) => (
             <article
               key={item.id}
-              className={`bg-[#161616] border border-[#262626] hover:border-amber-400/30 active:border-amber-400/30 rounded-xl overflow-hidden flex flex-row sm:flex-col items-stretch gap-3.5 sm:gap-0 p-3 sm:p-0 transition-all duration-200 sm:hover:-translate-y-0.5 hover:shadow-[0_18px_42px_-16px_rgba(251,192,45,0.16)] ${
-                !item.available ? 'opacity-70' : ''
+              onClick={() => handleSelectDish(item)}
+              onKeyDown={(e) => {
+                if ((e.key === 'Enter' || e.key === ' ') && item.available) {
+                  e.preventDefault();
+                  handleSelectDish(item);
+                }
+              }}
+              role={item.available ? 'button' : undefined}
+              tabIndex={item.available ? 0 : undefined}
+              aria-label={
+                item.available
+                  ? `Abrir ticket de comanda para ${item.name}, ${formatCLP(item.price)}`
+                  : `${item.name}, agotado`
+              }
+              className={`bg-[#161616] border border-[#262626] rounded-xl overflow-hidden flex flex-row sm:flex-col items-stretch gap-3.5 sm:gap-0 p-3 sm:p-0 transition-all duration-200 ${
+                item.available
+                  ? 'cursor-pointer hover:border-amber-400/35 active:border-amber-400/35 sm:hover:-translate-y-0.5 hover:shadow-[0_18px_42px_-16px_rgba(251,192,45,0.16)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FBC02D]'
+                  : 'opacity-65 cursor-not-allowed'
               }`}
             >
               {/* Foto cuadrada en móvil / 4:3 en desktop */}
@@ -256,9 +302,16 @@ export function MenuSection() {
                   </p>
                 </div>
 
-                <div className="pt-1.5 sm:pt-4 border-t border-[#262626]/80 flex items-baseline justify-between gap-2">
-                  <span className="text-[11px] sm:text-xs text-neutral-500 truncate">
-                    {item.available ? 'Disponible hoy' : 'Sin stock'}
+                <div className="pt-1.5 sm:pt-4 border-t border-[#262626]/80 flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1 font-mono text-[10px] sm:text-[11px] text-neutral-400 truncate">
+                    {item.available ? (
+                      <>
+                        <Receipt className="w-3 h-3 text-[#FBC02D] shrink-0" aria-hidden="true" />
+                        <span>Ver comanda</span>
+                      </>
+                    ) : (
+                      <span>Sin stock hoy</span>
+                    )}
                   </span>
                   <span className="font-display text-2xl sm:text-3xl font-bold text-[#FBC02D] tabular-nums leading-none shrink-0">
                     {formatCLP(item.price)}

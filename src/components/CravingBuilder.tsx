@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { Receipt, RotateCcw } from 'lucide-react';
 import {
   CRAVING_BASES,
   CRAVING_COMBINATIONS,
@@ -9,8 +9,16 @@ import {
 } from '../data/menuData';
 import { formatCLP } from '../utils/security';
 import { PlanchaPrepIcon } from './BrandIcons';
+import {
+  mapIngredientsToTicket,
+  type OrderTicketData,
+} from './OrderTicketModal';
 
-export function CravingBuilder() {
+interface CravingBuilderProps {
+  onOpenTicket: (ticket: OrderTicketData) => void;
+}
+
+export function CravingBuilder({ onOpenTicket }: CravingBuilderProps) {
   const [selectedBase, setSelectedBase] = useState<CravingBaseId | null>(
     'mechada'
   );
@@ -26,6 +34,25 @@ export function CravingBuilder() {
   const handleReset = () => {
     setSelectedBase(null);
     setSelectedStyle(null);
+  };
+
+  const handleGenerateTicket = () => {
+    if (!result || !selectedBase || !selectedStyle) return;
+
+    const rawParts = result.ingredients
+      .replace(/\.$/, '')
+      .split(/,| y /i)
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    onOpenTicket({
+      code: `${selectedBase.slice(0, 3).toUpperCase()}-${selectedStyle.slice(0, 3).toUpperCase()}`,
+      title: result.officialName,
+      categoryLabel: 'ARMA TU ANTOJO · PERSONALIZADO',
+      prepTime: result.prepTime,
+      price: result.price,
+      ingredients: mapIngredientsToTicket(rawParts),
+    });
   };
 
   return (
@@ -62,7 +89,6 @@ export function CravingBuilder() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Pasos 1 y 2 */}
         <div className="lg:col-span-7 space-y-5 bg-[#161616] border border-[#262626] rounded-2xl p-4 sm:p-6">
-          {/* Paso 1 */}
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-neutral-300 mb-3">
               1. Elige tu Proteína o Base
@@ -94,7 +120,6 @@ export function CravingBuilder() {
             </div>
           </div>
 
-          {/* Paso 2 */}
           <div className="pt-4 border-t border-[#262626]">
             <p className="text-xs font-semibold uppercase tracking-wider text-neutral-300 mb-3">
               2. Elige el Estilo
@@ -127,7 +152,7 @@ export function CravingBuilder() {
           </div>
         </div>
 
-        {/* Paso 3: Tarjeta iluminada lista para ventanilla */}
+        {/* Paso 3: Tarjeta iluminada + botón Ticket de Comanda Visual */}
         <div className="lg:col-span-5 flex">
           {result ? (
             <div
@@ -137,7 +162,7 @@ export function CravingBuilder() {
               <div>
                 <div className="flex items-center justify-between gap-3 mb-2">
                   <span className="text-xs font-semibold uppercase tracking-wider text-[#FBC02D]">
-                    3. Listo para pedir en ventanilla
+                    3. Comanda lista
                   </span>
                   <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#7CB342] whitespace-nowrap">
                     <PlanchaPrepIcon className="w-4 h-4 shrink-0" />
@@ -154,7 +179,7 @@ export function CravingBuilder() {
                 </p>
               </div>
 
-              <div className="pt-4 border-t border-white/10 flex items-end justify-between gap-4">
+              <div className="pt-4 border-t border-white/10 flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <span className="block text-[11px] uppercase tracking-wider text-neutral-400">
                     Valor en local
@@ -164,9 +189,14 @@ export function CravingBuilder() {
                   </span>
                 </div>
 
-                <span className="text-xs text-neutral-300 text-right max-w-[140px]">
-                  Pídelo directo por su nombre en EL CARRO 10
-                </span>
+                <button
+                  type="button"
+                  onClick={handleGenerateTicket}
+                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 rounded-lg bg-[#D92323] hover:bg-[#b91c1c] text-white text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Receipt className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Ver Ticket Comanda</span>
+                </button>
               </div>
             </div>
           ) : (
@@ -182,8 +212,8 @@ export function CravingBuilder() {
                     : 'Elige una base y un estilo'}
               </p>
               <p className="text-sm text-neutral-400 max-w-xs">
-                Combina tu antojo con dos toques para ver ingredientes, tiempo en
-                plancha y precio exacto.
+                Combina tu antojo con dos toques para abrir tu Ticket de Comanda
+                y mostrarlo directo en ventanilla.
               </p>
             </div>
           )}

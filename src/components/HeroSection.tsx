@@ -76,6 +76,7 @@ export function HeroSection() {
   const stage1Ref = useRef<HTMLDivElement | null>(null);
   const stage2Ref = useRef<HTMLDivElement | null>(null);
   const stage3Ref = useRef<HTMLDivElement | null>(null);
+  const layerCounterRef = useRef<HTMLSpanElement | null>(null);
 
   const [canvasReady, setCanvasReady] = useState(false);
 
@@ -133,16 +134,14 @@ export function HeroSection() {
       const cssWidth = sticky.clientWidth || window.innerWidth;
       const isMobile = cssWidth < 768;
 
-      // Adaptativo según orientación:
-      // - Móvil (< 768px): ~1.35x del ancho para presencia imponente sin recortar el sándwich
-      // - Desktop (>= 768px): escalado panorámico cover
       const scale = isMobile ? (cw / fw) * 1.35 : Math.max(cw / fw, ch / fh);
       const drawW = fw * scale;
       const drawH = fh * scale;
       const offsetX = (cw - drawW) / 2;
       const offsetY = (ch - drawH) / 2;
 
-      ctx.fillStyle = '#0D0D0D';
+      // Fondo absoluto #050505 para fusión óptica matemática con mix-blend-mode: lighten
+      ctx.fillStyle = '#050505';
       ctx.fillRect(0, 0, cw, ch);
       ctx.drawImage(source, offsetX, offsetY, drawW, drawH);
 
@@ -150,6 +149,14 @@ export function HeroSection() {
     };
 
     const updateStages = (frameFloat: number) => {
+      const progress = clamp(frameFloat / (TOTAL_FRAMES - 1), 0, 1);
+
+      // Contador dinámico de capas (01 al 05) según el scroll
+      if (layerCounterRef.current) {
+        const layerNum = clamp(Math.floor(progress * 4.99) + 1, 1, 5);
+        layerCounterRef.current.textContent = `0${layerNum}`;
+      }
+
       const op1 = getFrameStageOpacity(frameFloat, 0, 38, { isFirst: true });
       const op2 = getFrameStageOpacity(frameFloat, 42, 78);
       const op3 = getFrameStageOpacity(frameFloat, 82, 119, { isLast: true });
@@ -355,75 +362,88 @@ export function HeroSection() {
       id="hero-scrollytelling"
       ref={sectionRef}
       aria-label="Historia visual de EL CARRO 10"
-      className="relative h-[360vh] bg-[#0D0D0D]"
+      className="relative h-[360vh] bg-[#050505]"
     >
-      {/* Contenedor Sticky 100svh */}
+      {/* Contenedor Sticky 100svh sobre negro absoluto #050505 */}
       <div
         ref={stickyRef}
-        className="sticky top-0 h-[100svh] w-full overflow-hidden bg-[#0D0D0D]"
+        className="sticky top-0 h-[100svh] w-full overflow-hidden bg-[#050505]"
       >
-        {/* Brillo ambiental rojo muy tenue detrás del canvas */}
+        {/* Resplandor ambiental brasa (#D92323 al 10%) detrás del canvas */}
         <div
           aria-hidden="true"
           className="absolute inset-0 pointer-events-none"
           style={{
             background:
-              'radial-gradient(ellipse 75% 60% at 50% 50%, rgba(217, 35, 35, 0.06) 0%, transparent 75%)',
+              'radial-gradient(circle at 50% 50%, rgba(217, 35, 35, 0.10) 0%, transparent 66%)',
           }}
         />
 
-        {/* Canvas HTML5 a 60 FPS con máscara radial real en CSS para fusión invisible */}
+        {/* Canvas HTML5 con fusión óptica mix-blend-mode: lighten + máscara radial */}
         <canvas
           id="hero-canvas"
           ref={canvasRef}
           aria-hidden="true"
           style={{
+            mixBlendMode: 'lighten',
             maskImage:
-              'radial-gradient(ellipse 85% 70% at 50% 50%, black 45%, transparent 95%)',
+              'radial-gradient(circle at 50% 50%, black 40%, transparent 82%)',
             WebkitMaskImage:
-              'radial-gradient(ellipse 85% 70% at 50% 50%, black 45%, transparent 95%)',
+              'radial-gradient(circle at 50% 50%, black 40%, transparent 82%)',
           }}
-          className={`absolute inset-0 w-full h-full md:translate-x-[10%] lg:translate-x-[12%] mix-blend-lighten pointer-events-none transition-opacity duration-500 ease-out ${
+          className={`absolute inset-0 w-full h-full md:translate-x-[10%] lg:translate-x-[12%] contrast-[1.06] brightness-[0.97] pointer-events-none transition-opacity duration-500 ease-out ${
             canvasReady ? 'opacity-100' : 'opacity-0'
           }`}
         />
 
-        {/* Viñetas suaves superior/inferior sobre fondo #0D0D0D */}
+        {/* Legibilidad de texto lateral en desktop y fundido inferior hacia #0D0D0D */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 pointer-events-none md:hidden"
-          style={{
-            background:
-              'linear-gradient(to bottom, #0D0D0D 0%, transparent 28%, transparent 72%, #0D0D0D 100%)',
-          }}
+          className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#050505]/95 via-[#050505]/50 to-transparent pointer-events-none"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 h-28 md:h-40 bg-gradient-to-t from-[#0D0D0D] via-[#050505]/65 to-transparent pointer-events-none"
         />
 
-        {/* Viñetas radiales y laterales para desktop */}
+        {/* 4 marcas de mira minimalistas (1px, estilo visor de cámara) + coordenadas y contador de capas */}
         <div
           aria-hidden="true"
-          className="hidden md:block absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              'radial-gradient(ellipse 82% 76% at 58% 48%, transparent 28%, rgba(13,13,13,0.68) 72%, #0D0D0D 100%)',
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="hidden md:block absolute inset-0 bg-gradient-to-r from-[#0D0D0D]/95 via-[#0D0D0D]/55 to-transparent pointer-events-none"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-32 md:h-44 bg-gradient-to-t from-[#0D0D0D] via-[#0D0D0D]/80 to-transparent pointer-events-none"
-        />
+          className="pointer-events-none absolute inset-x-3 top-16 bottom-3 sm:inset-x-6 sm:top-20 sm:bottom-6 z-20"
+        >
+          {/* Esquina superior izquierda */}
+          <div className="absolute top-0 left-0 flex items-center gap-2">
+            <span className="w-3 h-3 border-t border-l border-white/25" />
+            <span className="font-mono text-[10px] tracking-[0.16em] text-neutral-400 uppercase">
+              36°30&apos;S · SAN NICOLÁS
+            </span>
+          </div>
 
-        {/* Los 3 mensajes flotantes:
-            - Móvil (< md): Título arriba del sándwich, subtítulo/CTA abajo, centro 100% despejado
-            - Desktop (>= md): Bloque editorial alineado a la izquierda */}
+          {/* Esquina superior derecha: contador dinámico de capas (01 al 05) */}
+          <div className="absolute top-0 right-0 flex items-center gap-2">
+            <span className="font-mono text-[10px] tracking-[0.16em] text-neutral-400 uppercase tabular-nums">
+              CAPA{' '}
+              <span ref={layerCounterRef} className="text-[#FBC02D]">
+                01
+              </span>{' '}
+              / 05
+            </span>
+            <span className="w-3 h-3 border-t border-r border-white/25" />
+          </div>
+
+          {/* Esquina inferior izquierda */}
+          <span className="absolute bottom-0 left-0 w-3 h-3 border-b border-l border-white/25" />
+
+          {/* Esquina inferior derecha */}
+          <span className="absolute bottom-0 right-0 w-3 h-3 border-b border-r border-white/25" />
+        </div>
+
+        {/* Los 3 mensajes flotantes sincronizados */}
         <div className="relative z-10 h-full max-w-6xl mx-auto px-4 sm:px-6">
           {/* ETAPA 1: Frames 0 al 38 */}
           <div
             ref={stage1Ref}
-            className="absolute inset-0 px-4 sm:px-6 pt-18 pb-8 md:pt-20 md:pb-0 flex flex-col justify-between md:justify-center will-change-[opacity,transform]"
+            className="absolute inset-0 px-4 sm:px-6 pt-24 pb-8 md:pt-20 md:pb-0 flex flex-col justify-between md:justify-center will-change-[opacity,transform]"
             style={{
               opacity: 1,
               visibility: 'visible',
@@ -460,7 +480,7 @@ export function HeroSection() {
           <div
             ref={stage2Ref}
             aria-hidden="true"
-            className="absolute inset-0 px-4 sm:px-6 pt-18 pb-8 md:pt-20 md:pb-0 flex flex-col justify-between md:justify-center will-change-[opacity,transform] pointer-events-none"
+            className="absolute inset-0 px-4 sm:px-6 pt-24 pb-8 md:pt-20 md:pb-0 flex flex-col justify-between md:justify-center will-change-[opacity,transform] pointer-events-none"
             style={{
               opacity: 0,
               visibility: 'hidden',
@@ -490,7 +510,7 @@ export function HeroSection() {
           <div
             ref={stage3Ref}
             aria-hidden="true"
-            className="absolute inset-0 px-4 sm:px-6 pt-18 pb-8 md:pt-20 md:pb-0 flex flex-col justify-between md:justify-center will-change-[opacity,transform] pointer-events-none"
+            className="absolute inset-0 px-4 sm:px-6 pt-24 pb-8 md:pt-20 md:pb-0 flex flex-col justify-between md:justify-center will-change-[opacity,transform] pointer-events-none"
             style={{
               opacity: 0,
               visibility: 'hidden',
@@ -512,7 +532,8 @@ export function HeroSection() {
                 href="#carta"
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[48px] px-7 py-3.5 rounded-lg bg-[#D92323] hover:bg-[#b91c1c] active:scale-[0.99] text-white text-sm sm:text-base font-semibold transition-all whitespace-nowrap shrink-0 shadow-[0_12px_32px_-8px_rgba(217,35,35,0.6)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
-                <span>Explorar la Carta ↓</span>
+                <span>Explorar la Carta</span>
+                <ArrowDown className="w-4 h-4 shrink-0" aria-hidden="true" />
               </a>
             </div>
           </div>

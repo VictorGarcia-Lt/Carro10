@@ -3,7 +3,9 @@
 @theme {
   --font-display: "Bebas Neue", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --color-carbon: #0D0D0D;
+  --color-obsidian: #050505;
   --color-card: #161616;
   --color-stroke: #262626;
   --color-brand-red: #D92323;
@@ -118,6 +120,21 @@
     opacity: 1;
     transform: none;
   }
+}
+
+/* Borde dentado sutil en CSS puro para Ticket de Comanda */
+.ticket-edge-top {
+  background-image: radial-gradient(circle at 8px 0, transparent 5px, #141414 5.5px);
+  background-size: 16px 8px;
+  background-repeat: repeat-x;
+  height: 8px;
+}
+
+.ticket-edge-bottom {
+  background-image: radial-gradient(circle at 8px 8px, transparent 5px, #141414 5.5px);
+  background-size: 16px 8px;
+  background-repeat: repeat-x;
+  height: 8px;
 }
 
 /* Ocultar barra de scroll en pestañas horizontales móviles */
